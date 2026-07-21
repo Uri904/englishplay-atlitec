@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../db/database_helper.dart';
+import '../services/audio_service.dart';
 import 'module_selection_screen.dart';
 
 /// Pantalla 1 - Bienvenida.
@@ -16,19 +18,29 @@ class _NameEntryScreenState extends State<NameEntryScreen> {
   final TextEditingController _nameController = TextEditingController();
   String? _errorText;
   bool _saving = false;
+  int _shakeTrigger = 0; // cambia para volver a disparar la animación de error
 
   Future<void> _startGame() async {
     final name = _nameController.text.trim();
 
     if (name.isEmpty) {
-      setState(() => _errorText = 'Por favor escribe tu nombre');
+      AudioService.instance.playError();
+      setState(() {
+        _errorText = 'Por favor escribe tu nombre';
+        _shakeTrigger++;
+      });
       return;
     }
     if (name.length > 20) {
-      setState(() => _errorText = 'Máximo 20 caracteres');
+      AudioService.instance.playError();
+      setState(() {
+        _errorText = 'Máximo 20 caracteres';
+        _shakeTrigger++;
+      });
       return;
     }
 
+    AudioService.instance.playTap();
     setState(() {
       _saving = true;
       _errorText = null;
@@ -62,6 +74,21 @@ class _NameEntryScreenState extends State<NameEntryScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                // Ícono/mascota animado: le da vida a la bienvenida
+                const Icon(
+                  Icons.translate_rounded,
+                  size: 72,
+                  color: Colors.orangeAccent,
+                )
+                    .animate()
+                    .scale(
+                      begin: const Offset(0.4, 0.4),
+                      end: const Offset(1, 1),
+                      duration: 600.ms,
+                      curve: Curves.elasticOut,
+                    )
+                    .fadeIn(duration: 400.ms),
+                const SizedBox(height: 16),
                 const Text(
                   'EnglishPlay',
                   style: TextStyle(
@@ -69,25 +96,34 @@ class _NameEntryScreenState extends State<NameEntryScreen> {
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
-                ),
+                )
+                    .animate()
+                    .fadeIn(delay: 200.ms, duration: 500.ms)
+                    .slideY(begin: 0.3, end: 0, delay: 200.ms, duration: 500.ms),
                 const SizedBox(height: 40),
-                TextField(
-                  controller: _nameController,
-                  textAlign: TextAlign.center,
-                  maxLength: 20,
-                  style: const TextStyle(fontSize: 18),
-                  decoration: InputDecoration(
-                    hintText: 'Ingresa tu nombre...',
-                    filled: true,
-                    fillColor: Colors.white,
-                    counterText: '',
-                    errorText: _errorText,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                Animate(
+                  key: ValueKey(_shakeTrigger),
+                  effects: _shakeTrigger > 0
+                      ? [ShakeEffect(duration: 400.ms, hz: 4)]
+                      : [],
+                  child: TextField(
+                    controller: _nameController,
+                    textAlign: TextAlign.center,
+                    maxLength: 20,
+                    style: const TextStyle(fontSize: 18),
+                    decoration: InputDecoration(
+                      hintText: 'Ingresa tu nombre...',
+                      filled: true,
+                      fillColor: Colors.white,
+                      counterText: '',
+                      errorText: _errorText,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
+                    onSubmitted: (_) => _startGame(),
                   ),
-                  onSubmitted: (_) => _startGame(),
-                ),
+                ).animate().fadeIn(delay: 400.ms, duration: 500.ms),
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
@@ -114,7 +150,7 @@ class _NameEntryScreenState extends State<NameEntryScreen> {
                             style: TextStyle(fontSize: 20, color: Colors.white),
                           ),
                   ),
-                ),
+                ).animate().fadeIn(delay: 600.ms, duration: 500.ms),
               ],
             ),
           ),
